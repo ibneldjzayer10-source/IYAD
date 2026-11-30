@@ -60,7 +60,16 @@ tags = [t.strip().lower() for t in tag_str.split(",") if t.strip()]
 # سلسلة ثابتة + دعوة حفظ/مشاركة (إشارات توزيع غير مرئية)
 _EP0 = datetime.date(2026, 11, 20)
 _ep = (now.date() - _EP0).days * 3 + slot + 1
-caption_text = f"🔥 أساطير BMW — الحلقة {_ep}\n\n{caption_text}\n\n💾 احفظ هذا المنشور وشاركه مع صديق يعشق BMW 👇"
+caption_text = f"🔥 أساطير BMW — الحلقة {_ep}\n\n{caption_text}\n\n💾 احفظه، شاركه مع صديق يعشق BMW، و💬 اكتب رأيك في التعليقات 👇"
+# هاشتاغات: بحد إنستغرام 2026 = 5 تُحتسب فقط — السلسلة + وسوم الموضوع، دون تكرار ما في النص
+_n0 = caption_text.count("#")
+_add = []
+for _h in ["#أساطيرBMW"] + ["#" + _t for _t in tags]:
+    if _n0 + len(_add) >= 5 or _h.lower() in caption_text.lower():
+        continue
+    _add.append(_h)
+if _add:
+    caption_text += "\n\n" + " ".join(_add)
 print(f"[topic] slot={slot} idx={idx} tags={tags}", flush=True)
 print(f"[caption] {caption_text}", flush=True)
 
