@@ -50,6 +50,18 @@ class PublishScriptTests(unittest.TestCase):
         self.assertIn("الحلقة", self.src)          # سلسلة ثابتة
         self.assertIn("hook.png", self.src)         # بطاقة الخطّاف الأولى
 
+    def test_topics_unique_captions(self):
+        """لا تكرار في عناوين المواضيع — التكرار أضاع يومي 27-28 نوفمبر."""
+        caps = []
+        text = (ROOT / "topics.txt").read_text(encoding="utf-8")
+        for i, ln in enumerate(text.splitlines(), 1):
+            if not ln.strip():
+                continue
+            parts = [x.strip() for x in ln.split("|")]
+            self.assertEqual(3, len(parts), f"topics.txt سطر {i}")
+            caps.append(parts[1])
+        self.assertEqual(len(caps), len(set(caps)), "عناوين مكررة في topics.txt")
+
     def test_workflow_calls_script(self):
         wf_path = ROOT / ".github" / "workflows" / "main.yml"
         wf = wf_path.read_text(encoding="utf-8")
