@@ -48,6 +48,7 @@ class PublishScriptTests(unittest.TestCase):
         self.assertIn("413", self.src)
         self.assertIn("PEXELS_API_KEY", self.src)  # تجديد اللقطات التلقائي (اختياري)
         self.assertIn("الحلقة", self.src)          # سلسلة ثابتة
+        self.assertIn("#أساطيرBMW", self.src)       # هاشتاغ سلسلة + حد 5
         self.assertIn("hook.png", self.src)         # بطاقة الخطّاف الأولى
 
     def test_topics_unique_captions(self):
