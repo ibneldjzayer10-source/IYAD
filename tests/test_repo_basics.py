@@ -46,6 +46,9 @@ class PublishScriptTests(unittest.TestCase):
         self.assertIn("RIGHTS_ENFORCE", self.src)  # مفتاح منع المحتوى غير المعتمد
         self.assertIn("MAX_UPLOAD_MB", self.src)  # ترميز متكيّف بالحجم (علاج 413)
         self.assertIn("413", self.src)
+        self.assertIn("PEXELS_API_KEY", self.src)  # تجديد اللقطات التلقائي (اختياري)
+        self.assertIn("الحلقة", self.src)          # سلسلة ثابتة
+        self.assertIn("hook.png", self.src)         # بطاقة الخطّاف الأولى
 
     def test_workflow_calls_script(self):
         wf_path = ROOT / ".github" / "workflows" / "main.yml"
