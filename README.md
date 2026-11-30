@@ -8,7 +8,7 @@
 
 | المسار | الدور |
 |--------|-------|
-| `.github/workflows/main.yml` | المجدول (cron `0 11,16,20 * * *` UTC) + زر يدوي مع خيار `dry_run` |
+| `.github/workflows/main.yml` | المجدول (3 نوافذ مدمجة بحث+بيانات الحساب — راجع `analytics/best-times.md`) + زر يدوي مع خيار `dry_run` |
 | `scripts/publish_reel.py` | كود النشر الكامل (استُخرج من الـworkflow ليُختبر ويُعدَّل محلياً) |
 | `topics.txt` | محتوى النصوص: **96 سطراً فريداً** بصيغة `نص التعليق \| الوصف \| الوسوم` |
 | `bmw-empire/bmw-empire/run_pipeline.py` | مشغّل خط الأنابيب المحلي (19 خطوة) |
