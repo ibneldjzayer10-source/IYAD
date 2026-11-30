@@ -55,7 +55,12 @@ parts = [x.strip() for x in lines[idx].split("|")]
 if len(parts) != 3:
     fail(f"سطر topics.txt رقم {idx + 1} يجب أن يحوي 3 أقسام (نص | وصف | وسوم) — وُجد {len(parts)}")
 script_text, caption_text, tag_str = parts
+caption_base = caption_text  # النص الأصلي للمقارنة (قبل السلسلة/CTA) حتى لا ينكسر منع التكرار
 tags = [t.strip().lower() for t in tag_str.split(",") if t.strip()]
+# سلسلة ثابتة + دعوة حفظ/مشاركة (إشارات توزيع غير مرئية)
+_EP0 = datetime.date(2026, 11, 20)
+_ep = (now.date() - _EP0).days * 3 + slot + 1
+caption_text = f"🔥 أساطير BMW — الحلقة {_ep}\n\n{caption_text}\n\n💾 احفظ هذا المنشور وشاركه مع صديق يعشق BMW 👇"
 print(f"[topic] slot={slot} idx={idx} tags={tags}", flush=True)
 print(f"[caption] {caption_text}", flush=True)
 
@@ -77,8 +82,8 @@ def already_published():
     posts = d.get("posts", d) if isinstance(d, dict) else d
     if not isinstance(posts, list):
         return False
-    cap = caption_text.strip()
-    return any(str(p.get("content") or p.get("caption") or "").strip() == cap
+    base = caption_base.strip()
+    return any(base and base in str(p.get("content") or p.get("caption") or "")
                for p in posts if isinstance(p, dict))
 
 
@@ -104,11 +109,47 @@ for ext in ("*.mp4", "*.mov", "*.MP4", "*.MOV"):
 
 matched = [v for v in all_vids if any(t in v.lower() for t in tags)]
 others = [v for v in all_vids if v not in matched]
+
+# لقطات جديدة تلقائية من Pexels إن وُضع PEXELS_API_KEY (مجاني) — وإلا نكتفي بـDrive
+_fresh = []
+_pk = os.environ.get("PEXELS_API_KEY", "").strip()
+if _pk:
+    try:
+        os.makedirs("pexels_vids", exist_ok=True)
+        _q = " ".join(tags[:3]) or "bmw"
+        _pr = requests.get("https://api.pexels.com/videos/search",
+                           headers={"Authorization": _pk},
+                           params={"query": _q, "per_page": 6, "orientation": "portrait"}, timeout=30)
+        if _pr.status_code == 200:
+            for _v in (_pr.json().get("videos") or [])[:3]:
+                _fl = sorted(_v.get("video_files") or [], key=lambda f: f.get("width") or 0)
+                _pick = next((f for f in _fl if (f.get("width") or 0) <= 1080), None) or (_fl[-1] if _fl else None)
+                if not _pick or not _pick.get("link"):
+                    continue
+                _dest = f"pexels_vids/{_v.get('id')}.mp4"
+                if not os.path.exists(_dest) or os.path.getsize(_dest) < 50_000:
+                    with requests.get(_pick["link"], stream=True, timeout=60) as _dl:
+                        _dl.raise_for_status()
+                        with open(_dest, "wb") as _fh:
+                            for _ch in _dl.iter_content(1 << 16):
+                                _fh.write(_ch)
+                if os.path.exists(_dest) and os.path.getsize(_dest) >= 50_000:
+                    _fresh.append(_dest)
+        else:
+            print(f"[footage] Pexels HTTP {_pr.status_code} — نكتفي بمجلد Drive", flush=True)
+    except Exception as _e:
+        print(f"[footage] Pexels فشل ({_e}) — نكتفي بمجلد Drive", flush=True)
+if _fresh:
+    others.extend(_fresh)
+    print(f"[footage] لقطات جديدة من Pexels: {len(_fresh)}", flush=True)
+
 selected = random.sample(matched, min(4, len(matched))) if matched else []
 if len(selected) < 4 and others:
     selected.extend(random.sample(others, min(4 - len(selected), len(others))))
 if not selected:
     fail(f"لا توجد فيديوهات في المجلد (عدد الملفات {len(all_vids)}) — تحقق من FOLDER_ID")
+if _fresh and len(selected) >= 4:  # ضمان اللون: لقطة Pexels جديدة في كل فيديو
+    selected[3] = random.choice(_fresh)
 print("[videos] " + "; ".join(selected), flush=True)
 
 def rights_gate(paths):
@@ -257,12 +298,30 @@ for i, (phrase, st, en) in enumerate(timings):
     img.save(fname)
     sub_files.append((fname, st, en))
 
-inputs = ["-y", "-i", "base_vid.mp4", "-i", "voice.mp3"] + [x for f, _, _ in sub_files for x in ("-i", f)]
+# بطاقة الخطّاف: أول 6 كلمات بخط ضخم أعلى الشاشة أول ثانيتين (أقوى رافعة للاستبقاء)
+_hook_words = " ".join(script_text.split()[:6])
+_hook_img = Image.new("RGBA", (720, 1280), (0, 0, 0, 0))
+_hd = ImageDraw.Draw(_hook_img)
+_hf = 64
+while _hf > 30:
+    _hook_font = ImageFont.truetype(FONT_FILE, _hf)
+    _x0, _y0, _x1, _y1 = _hd.textbbox((360, 330), _hook_words, font=_hook_font, anchor="mm", direction="rtl")
+    if _x1 - _x0 <= 620:
+        break
+    _hf -= 6
+_hd.rounded_rectangle((_x0 - 26, _y0 - 20, _x1 + 26, _y1 + 20), radius=22, fill=(0, 15, 35, 235))
+_hd.text((360, 330), _hook_words, font=_hook_font, fill=(255, 220, 60, 255), anchor="mm", direction="rtl",
+         stroke_width=3, stroke_fill=(0, 0, 0, 255))
+_hook_img.save("hook.png")
+
+inputs = ["-y", "-i", "base_vid.mp4", "-i", "voice.mp3"] + [x for f, _, _ in sub_files for x in ("-i", f)] + ["-i", "hook.png"]
 filters = []
 last_v = "0:v"
 for i, (_, st, en) in enumerate(sub_files):
     filters.append(f"[{last_v}][{i + 2}:v]overlay=0:0:enable='between(t,{st:.2f},{en:.2f})'[v{i + 1}]")
     last_v = f"v{i + 1}"
+filters.append(f"[{last_v}][{len(sub_files) + 2}:v]overlay=0:0:enable='between(t,0,2.0)'[vh]")
+last_v = "vh"
 
 def render_final(video_kbps):
     cmd = [FFMPEG] + inputs + ["-filter_complex", ";".join(filters),
