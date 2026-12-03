@@ -23,7 +23,7 @@ DRY = os.environ.get("DRY_RUN", "0") == "1"
 if not KEY and not DRY:
     sys.exit("ZERNIO_KEY غير مضبوط في Settings > Secrets and variables > Actions")
 H = {"Authorization": f"Bearer {KEY}"} if KEY else {}
-print(f"[start] dry_run={DRY} utc={datetime.datetime.now(datetime.timezone.utc).isoformat()}", flush=True)
+print(f"[start] dry_run={DRY} lang={LANG} utc={datetime.datetime.now(datetime.timezone.utc).isoformat()}", flush=True)
 
 
 def fail(msg):
@@ -43,13 +43,25 @@ def api_call(fn, what):
         fail(f"{what}: رد غير JSON — {r.text[:300]}")
 
 # ---------- اختيار الموضوع ----------
-with open("topics.txt", encoding="utf-8") as fh:
+# ---------- وضع اللغة: ar (افتراضي) أو en ----------
+LANG = os.environ.get("LANG_MODE", "ar").strip().lower()
+IS_EN = LANG == "en"
+TOPICS_FILE = "topics.en.txt" if IS_EN else "topics.txt"
+TTS_VOICE = "en-US-GuyNeural" if IS_EN else "ar-SA-HamedNeural"
+TEXT_DIR = "ltr" if IS_EN else "rtl"
+SERIES_TAG = "#BMWLegends" if IS_EN else "#أساطيرBMW"
+SERIES_PREFIX = "BMW Legends — Episode" if IS_EN else "🔥 أساطير BMW — الحلقة"
+CTA_TEXT = ("💾 Save it, share it with a friend who loves BMW, and 💬 drop your pick below 👇"
+            if IS_EN else "💾 احفظه، شاركه مع صديق يعشق BMW، و💬 اكتب رأيك في التعليقات 👇")
+TARGET_USER = os.environ.get("TARGET_IG_USER", "").strip()
+
+with open(TOPICS_FILE, encoding="utf-8") as fh:
     lines = [ln.strip() for ln in fh if "|" in ln]
 if not lines:
     fail("topics.txt فارغ أو لا يحتوي أسطراً تحتوي على |")
 
 now = datetime.datetime.now(datetime.timezone.utc)
-slot = 0 if now.hour < 14 else (1 if now.hour < 18 else 2)
+slot = (0 if now.hour < 18 else 1) if IS_EN else (0 if now.hour < 14 else (1 if now.hour < 18 else 2))
 idx = (now.timetuple().tm_yday * 3 + slot) % len(lines)
 parts = [x.strip() for x in lines[idx].split("|")]
 if len(parts) != 3:
@@ -60,11 +72,11 @@ tags = [t.strip().lower() for t in tag_str.split(",") if t.strip()]
 # سلسلة ثابتة + دعوة حفظ/مشاركة (إشارات توزيع غير مرئية)
 _EP0 = datetime.date(2026, 11, 20)
 _ep = (now.date() - _EP0).days * 3 + slot + 1
-caption_text = f"🔥 أساطير BMW — الحلقة {_ep}\n\n{caption_text}\n\n💾 احفظه، شاركه مع صديق يعشق BMW، و💬 اكتب رأيك في التعليقات 👇"
+caption_text = f"{SERIES_PREFIX} {_ep}\n\n{caption_text}\n\n{CTA_TEXT}"
 # هاشتاغات: بحد إنستغرام 2026 = 5 تُحتسب فقط — السلسلة + وسوم الموضوع، دون تكرار ما في النص
 _n0 = caption_text.count("#")
 _add = []
-for _h in ["#أساطيرBMW"] + ["#" + _t for _t in tags]:
+for _h in [SERIES_TAG] + ["#" + _t for _t in tags]:
     if _n0 + len(_add) >= 5 or _h.lower() in caption_text.lower():
         continue
     _add.append(_h)
@@ -209,7 +221,7 @@ r = subprocess.run([FFMPEG, "-y", "-f", "concat", "-safe", "0", "-i", "list.txt"
 if r.returncode != 0:
     fail(f"concat الفيديو فشل — {r.stderr[-400:]}")
 
-sentences = [s.strip() for s in re.split(r'(?<=[.!؟،])\s+', script_text) if s.strip()]
+sentences = [s.strip() for s in re.split(r'(?<=[.!؟،!?])\s+', script_text) if s.strip()]
 if not sentences:
     fail("script_text لا يحتوي جملاً — لا يمكن توليد التعليق الصوتي")
 seg_audios, timings = [], []
@@ -218,7 +230,7 @@ seg_audios, timings = [], []
 async def tts_one(text, out):
     for attempt in (1, 2, 3):
         try:
-            await edge_tts.Communicate(text, "ar-SA-HamedNeural", rate="-5%").save(out)
+            await edge_tts.Communicate(text, TTS_VOICE, rate="-5%").save(out)
             return
         except Exception as e:
             if attempt == 3:
@@ -299,9 +311,9 @@ sub_files = []
 for i, (phrase, st, en) in enumerate(timings):
     img = Image.new("RGBA", (720, 1280), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    x0, y0, x1, y1 = draw.textbbox((360, 910), phrase, font=font, anchor="mm", direction="rtl")
+    x0, y0, x1, y1 = draw.textbbox((360, 910), phrase, font=font, anchor="mm", direction=TEXT_DIR)
     draw.rounded_rectangle((x0 - 20, y0 - 14, x1 + 20, y1 + 14), radius=16, fill=(0, 15, 35, 225))
-    draw.text((360, 910), phrase, font=font, fill=(255, 255, 255, 255), anchor="mm", direction="rtl",
+    draw.text((360, 910), phrase, font=font, fill=(255, 255, 255, 255), anchor="mm", direction=TEXT_DIR,
               stroke_width=2, stroke_fill=(0, 0, 0, 255))
     fname = f"sub_{i}.png"
     img.save(fname)
@@ -314,12 +326,12 @@ _hd = ImageDraw.Draw(_hook_img)
 _hf = 64
 while _hf > 30:
     _hook_font = ImageFont.truetype(FONT_FILE, _hf)
-    _x0, _y0, _x1, _y1 = _hd.textbbox((360, 330), _hook_words, font=_hook_font, anchor="mm", direction="rtl")
+    _x0, _y0, _x1, _y1 = _hd.textbbox((360, 330), _hook_words, font=_hook_font, anchor="mm", direction=TEXT_DIR)
     if _x1 - _x0 <= 620:
         break
     _hf -= 6
 _hd.rounded_rectangle((_x0 - 26, _y0 - 20, _x1 + 26, _y1 + 20), radius=22, fill=(0, 15, 35, 235))
-_hd.text((360, 330), _hook_words, font=_hook_font, fill=(255, 220, 60, 255), anchor="mm", direction="rtl",
+_hd.text((360, 330), _hook_words, font=_hook_font, fill=(255, 220, 60, 255), anchor="mm", direction=TEXT_DIR,
          stroke_width=3, stroke_fill=(0, 0, 0, 255))
 _hook_img.save("hook.png")
 
@@ -361,7 +373,14 @@ accs_raw = api_call(lambda: requests.get(API + "/accounts", headers=H, timeout=3
 accs = accs_raw.get("accounts", accs_raw) if isinstance(accs_raw, dict) else accs_raw
 if not isinstance(accs, list):
     fail(f"شكل رد /accounts غير متوقع: {str(accs_raw)[:200]}")
-ig = next((a for a in accs if isinstance(a, dict) and a.get("platform") == "instagram"), None)
+ig = None
+if TARGET_USER:
+    ig = next((a for a in accs if isinstance(a, dict) and a.get("platform") == "instagram"
+               and str(a.get("username", "")).lower() == TARGET_USER.lower()), None)
+    if ig is None:
+        fail(f"لم أجد حساب إنستغرام بالاسم {TARGET_USER} في Zernio — تحقق من الربط")
+else:
+    ig = next((a for a in accs if isinstance(a, dict) and a.get("platform") == "instagram"), None)
 ig_id = (ig or {}).get("_id") or (ig or {}).get("id")
 if not ig_id:
     fail("لا يوجد حساب إنستغرام مربوط في Zernio")
