@@ -15,7 +15,8 @@ import os, re, glob, random, datetime, asyncio, sys
 # ---------- وضع اللغة: ar (افتراضي) أو en ----------
 LANG = os.environ.get("LANG_MODE", "ar").strip().lower()
 IS_EN = LANG == "en"
-TOPICS_FILE = "topics.en.txt" if IS_EN else "topics.txt"
+WELCOME = os.environ.get("WELCOME_MODE", "0") == "1"  # فيديو الترحيب (مرة واحدة)
+TOPICS_FILE = "welcome.en.txt" if WELCOME else ("topics.en.txt" if IS_EN else "topics.txt")
 TTS_VOICE = "en-US-GuyNeural" if IS_EN else "ar-SA-HamedNeural"
 TEXT_DIR = "ltr" if IS_EN else "rtl"
 SERIES_TAG = "#BMWLegends" if IS_EN else "#أساطيرBMW"
@@ -62,7 +63,7 @@ if not lines:
 
 now = datetime.datetime.now(datetime.timezone.utc)
 slot = (0 if now.hour < 18 else 1) if IS_EN else (0 if now.hour < 14 else (1 if now.hour < 18 else 2))
-idx = (now.timetuple().tm_yday * 3 + slot) % len(lines)
+idx = 0 if WELCOME else (now.timetuple().tm_yday * 3 + slot) % len(lines)
 parts = [x.strip() for x in lines[idx].split("|")]
 if len(parts) != 3:
     fail(f"سطر topics.txt رقم {idx + 1} يجب أن يحوي 3 أقسام (نص | وصف | وسوم) — وُجد {len(parts)}")
@@ -72,7 +73,8 @@ tags = [t.strip().lower() for t in tag_str.split(",") if t.strip()]
 # سلسلة ثابتة + دعوة حفظ/مشاركة (إشارات توزيع غير مرئية)
 _EP0 = datetime.date(2026, 11, 20)
 _ep = (now.date() - _EP0).days * 3 + slot + 1
-caption_text = f"{SERIES_PREFIX} {_ep}\n\n{caption_text}\n\n{CTA_TEXT}"
+_series_line = "Welcome to BMW Legends 🏁" if WELCOME else f"{SERIES_PREFIX} {_ep}"
+caption_text = f"{_series_line}\n\n{caption_text}\n\n{CTA_TEXT}"
 # هاشتاغات: بحد إنستغرام 2026 = 5 تُحتسب فقط — السلسلة + وسوم الموضوع، دون تكرار ما في النص
 _n0 = caption_text.count("#")
 _add = []

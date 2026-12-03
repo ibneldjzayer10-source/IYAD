@@ -7,6 +7,10 @@ on:
         description: "Test: build the video without publishing to Instagram"
         type: boolean
         default: false
+      welcome:
+        description: "One-off: welcome video (publishes for real if dry_run=false)"
+        type: boolean
+        default: false
   schedule:
     # نوافذ الجمهور الأمريكي/الأوروبي/البرازيلي (مع تعويض تأخير GitHub المتغيّر)
     - cron: '0 15 * * *'    # ≈17:00-17:30 UTC → 12-12:30 ET · 18-18:30 CET · 14:00 BRT
@@ -32,6 +36,7 @@ jobs:
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
           RIGHTS_ENFORCE: ${{ vars.RIGHTS_ENFORCE || '0' }}
           LANG_MODE: en
+          WELCOME_MODE: ${{ github.event.inputs.welcome == 'true' && '1' || '0' }}
           TARGET_IG_USER: bmw.legends10
         run: |
           pip install -q edge-tts==7.3.1 requests==2.34.2 imageio-ffmpeg==0.8.1 Pillow==13.0.0 gdown==6.5.2
