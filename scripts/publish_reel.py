@@ -63,7 +63,11 @@ if not lines:
 
 now = datetime.datetime.now(datetime.timezone.utc)
 slot = (0 if now.hour < 18 else 1) if IS_EN else (0 if now.hour < 14 else (1 if now.hour < 18 else 2))
-idx = 0 if WELCOME else (now.timetuple().tm_yday * 3 + slot) % len(lines)
+_ov = os.environ.get("TOPIC_IDX", "").strip()
+if _ov:
+    idx = int(_ov) % len(lines)
+else:
+    idx = 0 if WELCOME else (now.timetuple().tm_yday * 3 + slot) % len(lines)
 parts = [x.strip() for x in lines[idx].split("|")]
 if len(parts) != 3:
     fail(f"سطر topics.txt رقم {idx + 1} يجب أن يحوي 3 أقسام (نص | وصف | وسوم) — وُجد {len(parts)}")
