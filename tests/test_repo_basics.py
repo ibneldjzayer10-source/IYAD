@@ -77,6 +77,40 @@ class PublishScriptTests(unittest.TestCase):
         yaml.safe_load(wf)
 
 
+class EnglishModeTests(unittest.TestCase):
+    """الوضع الإنجليزي: الملفات متساوية والسجل موجود والسكربت يعرف LANG_MODE."""
+
+    def test_topics_en_parity(self):
+        ar = [ln for ln in (ROOT / "topics.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
+        en = [ln for ln in (ROOT / "topics.en.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
+        self.assertEqual(len(ar), len(en), "عدد المواضيع يجب أن يتطابق بين ar وen")
+        caps = []
+        for i, (a, e) in enumerate(zip(ar, en), 1):
+            pa, pe = [x.strip() for x in a.split("|")], [x.strip() for x in e.split("|")]
+            self.assertEqual(3, len(pe), f"en سطر {i}: {len(pe)} أقسام")
+            self.assertEqual(pa[2], pe[2], f"en سطر {i}: الوسوم (للمطابقة مع اللقطات) يجب أن تتطابق")
+            caps.append(pe[1])
+        self.assertEqual(len(caps), len(set(caps)), "عناوين مكررة في topics.en.txt")
+
+    def test_en_workflow(self):
+        wf = (ROOT / ".github/workflows/main-en.yml").read_text(encoding="utf-8")
+        self.assertIn("LANG_MODE: en", wf)
+        self.assertIn("TARGET_IG_USER: bmw.legends10", wf)
+        self.assertIn("scripts/publish_reel.py", wf)
+        self.assertIn("actions/checkout@v5", wf)
+        self.assertIn("issues: write", wf)
+        self.assertIn("0 15", wf)  # نافذة أمérica/أوروبا
+        self.assertIn("0 21", wf)  # ذروة المساء الأمريكية
+
+    def test_script_language_switch(self):
+        src = (ROOT / "scripts/publish_reel.py").read_text(encoding="utf-8")
+        self.assertIn("LANG_MODE", src)
+        self.assertIn("TARGET_IG_USER", src)
+        self.assertIn("topics.en.txt", src)
+        self.assertIn("en-US-GuyNeural", src)
+        self.assertIn("#BMWLegends", src)
+
+
 class PipelineTests(unittest.TestCase):
     """run_pipeline.py وملفات الأوامر الـ20."""
 
