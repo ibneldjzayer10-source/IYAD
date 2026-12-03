@@ -1,0 +1,100 @@
+{
+  "cars": [
+    {
+      "name": "BMW M3 E46",
+      "query": "BMW M3 E46",
+      "items": [
+        "The last M3 with perfectly balanced hydraulic steering feel",
+        "Flame-red leather interiors collectors still fight over",
+        "The tricolor M stripe that became a global icon here",
+        "A homospec GTR version built to beat Porsche on track",
+        "Factory clubsport packages for weekend track warriors",
+        "Individual one-off paints you will never see twice",
+        "The inline-six soundtrack that still stops traffic",
+        "A chassis praised by every generation of drivers since",
+        "Coupes so clean they look new twenty years later",
+        "The M3 that launched a million garage posters"
+      ]
+    },
+    {
+      "name": "BMW M5 E60",
+      "query": "BMW M5 E60",
+      "items": [
+        "A 5.0-liter V10 borrowed from the Ferrari-fighting era",
+        "507 horsepower from pure natural aspiration, no turbos",
+        "8,250 RPM redline that screams like a race car",
+        "Ten independent throttle bodies for instant response",
+        "The last super-sedan with a proper manual gearbox option",
+        "A 0-100 km/h launch still shocking today",
+        "Rear-wheel-drive purity in a family sedan body",
+        "The meanest-looking M5 ever designed in Munich",
+        "A Nurburgring weapon that fits four adults",
+        "The rarest M5 — values keep climbing every year"
+      ]
+    },
+    {
+      "name": "BMW M1",
+      "query": "BMW M1",
+      "items": [
+        "Born from a secret BMW and Lamborghini collaboration",
+        "The first-ever mid-engine supercar from Munich",
+        "Giugiaro's wedge shape that never ages",
+        "A Lamborghini-built chassis hiding under the skin",
+        "The Procar series where F1 stars raced identical M1s",
+        "Pop-up headlights that defined seventies cool",
+        "Only 453 road cars were ever built",
+        "A race version that conquered Le Mans class wins",
+        "The M badge started its legend with this car",
+        "Today a seven-figure collector centerpiece"
+      ]
+    },
+    {
+      "name": "BMW 2002 Turbo",
+      "query": "BMW 2002 Turbo",
+      "items": [
+        "Europe's first turbocharged production car,1973",
+        "Turbo written mirrored on the bumper so rivals could read it",
+        "Officials later banned that bold mirror writing",
+        "170 hp from a tiny 2.0-liter engine",
+        "The car that created the sports sedan segment",
+        "Hoffmeister kink lines in their purest form",
+        "Alpine white with Motorsport tricolor stripes",
+        "Only 1,672 built before the oil crisis stopped it",
+        "The grandfather of every modern M car",
+        "A museum-grade classic worth ten times its original price"
+      ]
+    },
+    {
+      "name": "BMW E30 M3",
+      "query": "BMW M3 E30",
+      "items": [
+        "The most successful touring car racer in history",
+        "Homologated purely to win DTM championships",
+        "Boxy arches built for function, not fashion",
+        "A high-revving four-cylinder S14 engine icon",
+        "Light enough to dance through any corner",
+        "The car that made the M3 name sacred",
+        "Celebrity garages still chase the rare Sport Evo",
+        "Twenty years ahead of its lightweight thinking",
+        "A design language copied for a generation",
+        "Values doubled in a decade — and climbing"
+      ]
+    },
+    {
+      "name": "BMW M4 CSL",
+      "query": "BMW M4 CSL",
+      "items": [
+        "100 kilograms cut versus the standard M4",
+        "Rear seats deleted — this is a two-seater weapon",
+        "Carbon fiber roof, hood, and driveline shaft",
+        "A titanium exhaust singing at full throttle",
+        "550 horsepower of tuned straight-six force",
+        "The fastest production BMW ever around the Nurburgring",
+        "Only 1,000 units worldwide will ever exist",
+        "Carbon bucket seats lighter than anything before",
+        "The legendary CSL badge returns after 17 years",
+        "A future classic BMW already knows it built"
+      ]
+    }
+  ]
+}
