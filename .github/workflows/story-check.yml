@@ -1,0 +1,39 @@
+name: Story Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check story post status (giab.absence)
+        env:
+          ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+        run: |
+          python3 - << 'PY'
+          import json, os, sys, urllib.request, urllib.parse
+          key = os.environ["ZERNIO_KEY"]
+          q = urllib.parse.urlencode({"accountId": "6b002c0ff210ad9fac0f5a4e", "limit": "5",
+                                      "sortBy": "created-desc"})
+          req = urllib.request.Request(f"https://zernio.com/api/v1/posts?{q}",
+                                       headers={"Authorization": f"Bearer {key}"})
+          try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+              body = json.loads(r.read().decode())
+          except urllib.error.HTTPError as e:
+            print(f"HTTP {e.code}: {e.read().decode()[:500]}"); sys.exit(1)
+          for p in body.get("posts", []):
+            print("---")
+            print("id:", p.get("_id"), "| status:", p.get("status"),
+                  "| created:", p.get("createdAt"))
+            print("content:", (p.get("content") or "")[:80])
+            for pl in p.get("platforms", []):
+              print("  platform:", pl.get("platform"), "| pstatus:", pl.get("status"),
+                    "| url:", pl.get("platformPostUrl"), "| err:", pl.get("error"))
+          print("TOTAL:", body.get("pagination", {}).get("total"))
+          PY
