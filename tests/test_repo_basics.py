@@ -4,6 +4,7 @@
 import ast
 import re
 import sys
+import json
 import unittest
 from pathlib import Path
 
@@ -99,7 +100,7 @@ class EnglishModeTests(unittest.TestCase):
         self.assertIn("scripts/publish_reel.py", wf)
         self.assertIn("actions/checkout@v5", wf)
         self.assertIn("issues: write", wf)
-        self.assertIn("0 15", wf)  # نافذة أمérica/أوروبا
+        self.assertIn("0 21", wf)  # نافذة الموضوع الليلة (الأخبار والكاروسيل في سجلاتهما)
         self.assertIn("0 21", wf)  # ذروة المساء الأمريكية
 
     def test_script_language_switch(self):
@@ -139,6 +140,60 @@ class TopicOverrideTests(unittest.TestCase):
         self.assertIn("TOPIC_IDX", src)
         wf = (ROOT / ".github/workflows/main-en.yml").read_text(encoding="utf-8")
         self.assertIn("topic_idx", wf)
+
+
+class DailyMixTests(unittest.TestCase):
+    """المزيج اليومي للحساب EN: أخبار15 + كاروسيل18 + موضوع21 + محتوى متجدد."""
+
+    def test_news_fetch_cluster(self):
+        import sys as _sys
+        _sys.path.insert(0, str(ROOT / "scripts"))
+        import news_fetch as nf
+        a = {"source": "BMW Blog", "title": "BMW M3 Electric Coming In 2027", "desc": "", "link": "x", "date": None}
+        b = {"source": "SlashGear", "title": "BMW M3 Electric Coming In 2027", "desc": "", "link": "y", "date": None}
+        c = {"source": "Other Site", "title": "Totally Different Story About Golf", "desc": "", "link": "z", "date": None}
+        clusters = nf.cluster([a, b, c])
+        multi = [cl for cl in clusters if len(cl["sources"]) >= 2]
+        self.assertEqual(1, len(multi), "نفس الناشر لا يُعدّ مصدرين + الخبر نفسه يُجمع")
+        # bmwblog و BMW Blog مفتاح واحد
+        self.assertEqual(nf.pub_key("BMW Blog"), nf.pub_key("bmwblog"))
+
+    def test_news_fetch_sources_10(self):
+        import sys as _sys
+        _sys.path.insert(0, str(ROOT / "scripts"))
+        import news_fetch as nf
+        self.assertGreaterEqual(len(nf.SOURCES), 10, "10 مواقع مراقبة على الأقل")
+
+    def test_carousel_data(self):
+        data = json.loads((ROOT / "data/carousel_cars.json").read_text(encoding="utf-8"))
+        cars = data["cars"]
+        self.assertGreaterEqual(len(cars), 4)
+        for car in cars:
+            self.assertEqual(10, len(car["items"]), f"{car['name']}: يجب 10 عناصر")
+            self.assertTrue(all(len(i.strip()) > 15 for i in car["items"]))
+            self.assertTrue(car["query"])
+
+    def test_daily_workflows(self):
+        news = (ROOT / ".github/workflows/news-daily.yml").read_text(encoding="utf-8")
+        car = (ROOT / ".github/workflows/carousel-daily.yml").read_text(encoding="utf-8")
+        main_en = (ROOT / ".github/workflows/main-en.yml").read_text(encoding="utf-8")
+        self.assertIn("'0 15 * * *'", news)
+        self.assertIn("news_fetch.py", news)
+        self.assertIn("news_reel.py", news)
+        self.assertIn("TARGET_IG_USER: bmw.legends10", news)
+        self.assertIn("'0 18 * * *'", car)
+        self.assertIn("carousel_post.py", car)
+        self.assertIn("TARGET_IG_USER: bmw.legends10", car)
+        self.assertIn("'0 21 * * *'", main_en)
+        self.assertNotIn("'0 15 * * *'", main_en, "نافذة الأخبار في سجلها المنفصل")
+
+    def test_fresh_visuals_only(self):
+        news = (ROOT / "scripts/news_reel.py").read_text(encoding="utf-8")
+        car = (ROOT / "scripts/carousel_post.py").read_text(encoding="utf-8")
+        self.assertIn("news_img", news)
+        self.assertNotIn("gdrive_vids", news, "ريل الأخبار لا يستخدم المكتبة المحفوظة")
+        self.assertIn("commons.wikimedia.org", car, "الكاروسيل يبحث في الويب كل مرة")
+        self.assertNotIn("gdrive_vids", car)
 
 
 class PipelineTests(unittest.TestCase):

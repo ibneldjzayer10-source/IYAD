@@ -1,0 +1,44 @@
+name: BMW Carousel EN
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Test: build slides without publishing"
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 18 * * *'    # ≈20:00-20:30 UTC → مساء أوروبا/ظهر أمريكا
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: bmw-carousel-en
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Search web images + build + publish carousel
+        env:
+          ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
+          TARGET_IG_USER: bmw.legends10
+        run: |
+          pip install -q requests==2.34.2 Pillow==13.0.0
+          python3 -u scripts/carousel_post.py
+      - name: Failure alert (issue)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="[BMW Carousel EN] فشل نشر الكاروسيل"
+          EXIST=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "BMW in:title" --json number --jq '.[0].number // empty')
+          BODY="فشل ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} — راجع السجلات."
+          if [ -n "$EXIST" ]; then gh issue comment "$EXIST" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"; fi
