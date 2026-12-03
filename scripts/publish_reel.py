@@ -11,6 +11,18 @@ ROOT = Path(__file__).resolve().parent.parent
 os.chdir(ROOT)  # كل المسارات النسبية (topics.txt, gdrive_vids/...) من جذر المستودع
 
 import os, re, glob, random, datetime, asyncio, sys
+
+# ---------- وضع اللغة: ar (افتراضي) أو en ----------
+LANG = os.environ.get("LANG_MODE", "ar").strip().lower()
+IS_EN = LANG == "en"
+TOPICS_FILE = "topics.en.txt" if IS_EN else "topics.txt"
+TTS_VOICE = "en-US-GuyNeural" if IS_EN else "ar-SA-HamedNeural"
+TEXT_DIR = "ltr" if IS_EN else "rtl"
+SERIES_TAG = "#BMWLegends" if IS_EN else "#أساطيرBMW"
+SERIES_PREFIX = "BMW Legends — Episode" if IS_EN else "🔥 أساطير BMW — الحلقة"
+CTA_TEXT = ("💾 Save it, share it with a friend who loves BMW, and 💬 drop your pick below 👇"
+            if IS_EN else "💾 احفظه، شاركه مع صديق يعشق BMW، و💬 اكتب رأيك في التعليقات 👇")
+TARGET_USER = os.environ.get("TARGET_IG_USER", "").strip()
 import edge_tts, subprocess, requests, imageio_ffmpeg, gdown
 from PIL import Image, ImageDraw, ImageFont
 
@@ -43,18 +55,6 @@ def api_call(fn, what):
         fail(f"{what}: رد غير JSON — {r.text[:300]}")
 
 # ---------- اختيار الموضوع ----------
-# ---------- وضع اللغة: ar (افتراضي) أو en ----------
-LANG = os.environ.get("LANG_MODE", "ar").strip().lower()
-IS_EN = LANG == "en"
-TOPICS_FILE = "topics.en.txt" if IS_EN else "topics.txt"
-TTS_VOICE = "en-US-GuyNeural" if IS_EN else "ar-SA-HamedNeural"
-TEXT_DIR = "ltr" if IS_EN else "rtl"
-SERIES_TAG = "#BMWLegends" if IS_EN else "#أساطيرBMW"
-SERIES_PREFIX = "BMW Legends — Episode" if IS_EN else "🔥 أساطير BMW — الحلقة"
-CTA_TEXT = ("💾 Save it, share it with a friend who loves BMW, and 💬 drop your pick below 👇"
-            if IS_EN else "💾 احفظه، شاركه مع صديق يعشق BMW، و💬 اكتب رأيك في التعليقات 👇")
-TARGET_USER = os.environ.get("TARGET_IG_USER", "").strip()
-
 with open(TOPICS_FILE, encoding="utf-8") as fh:
     lines = [ln.strip() for ln in fh if "|" in ln]
 if not lines:
