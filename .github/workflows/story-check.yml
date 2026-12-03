@@ -2,6 +2,12 @@ name: Story Check
 
 on:
   workflow_dispatch:
+    inputs:
+      account_id:
+        description: "Zernio accountId (default giab.absence)"
+        required: false
+        default: "6b002c0ff210ad9fac0f5a4e"
+        type: string
 
 permissions:
   contents: read
@@ -14,11 +20,12 @@ jobs:
       - name: Check story post status (giab.absence)
         env:
           ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+          ACCOUNT_ID: ${{ inputs.account_id }}
         run: |
           python3 - << 'PY'
           import json, os, sys, urllib.request, urllib.parse
           key = os.environ["ZERNIO_KEY"]
-          q = urllib.parse.urlencode({"accountId": "6b002c0ff210ad9fac0f5a4e", "limit": "5",
+          q = urllib.parse.urlencode({"accountId": os.environ.get("ACCOUNT_ID", "6b002c0ff210ad9fac0f5a4e"), "limit": "8",
                                       "sortBy": "created-desc"})
           req = urllib.request.Request(f"https://zernio.com/api/v1/posts?{q}",
                                        headers={"Authorization": f"Bearer {key}"})
