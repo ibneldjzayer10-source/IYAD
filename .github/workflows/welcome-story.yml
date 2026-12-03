@@ -1,0 +1,49 @@
+name: Welcome Story (AR)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Publish welcome video as Story from giab.absence
+        env:
+          ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+        run: |
+          python3 - << 'PY'
+          import json, os, sys, urllib.request
+          key = os.environ["ZERNIO_KEY"]
+          payload = {
+            "content": "🏁 قناة BMW Legends بدأت! ريل ترحيبي جديد بالإنجليزية — شارك الدعم 👇",
+            "mediaItems": [{"type": "video",
+                            "url": "https://media.zernio.com/media/1796307813173_ff1547c2c3a7ce29_reel.mp4"}],
+            "platforms": [{"platform": "instagram",
+                           "accountId": "6b002c0ff210ad9fac0f5a4e",
+                           "platformSpecificData": {"contentType": "story"}}],
+            "publishNow": True
+          }
+          req = urllib.request.Request(
+            "https://zernio.com/api/v1/posts",
+            data=json.dumps(payload).encode(),
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            method="POST")
+          try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+              body = json.loads(r.read().decode())
+          except urllib.error.HTTPError as e:
+            print(f"HTTP {e.code}: {e.read().decode()[:500]}"); sys.exit(1)
+          post = body.get("post", {})
+          plats = post.get("platforms", [])
+          print("status:", post.get("status"))
+          for p in plats:
+            print("platform:", p.get("platform"), "| status:", p.get("status"),
+                  "| url:", p.get("platformPostUrl"), "| err:", p.get("error"))
+          if not plats or any(p.get("error") for p in plats):
+            sys.exit(1)
+          print("STORY_OK")
+          PY
