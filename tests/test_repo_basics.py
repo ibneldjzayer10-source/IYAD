@@ -111,6 +111,26 @@ class EnglishModeTests(unittest.TestCase):
         self.assertIn("#BMWLegends", src)
 
 
+class WelcomeVideoTests(unittest.TestCase):
+    """فيديو الترحيب: الملف موجود وبثلاثة أقسام والسكربت والسجل يعرفان WELCOME_MODE."""
+
+    def test_welcome_file(self):
+        lines = [ln for ln in (ROOT / "welcome.en.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
+        self.assertEqual(1, len(lines))
+        parts = [x.strip() for x in lines[0].split("|")]
+        self.assertEqual(3, len(parts))
+        self.assertIn("Welcome to BMW Legends", parts[1] + parts[0])
+        self.assertIn("support", parts[0].lower())
+
+    def test_welcome_mode_wired(self):
+        src = (ROOT / "scripts/publish_reel.py").read_text(encoding="utf-8")
+        self.assertIn("WELCOME_MODE", src)
+        self.assertIn("welcome.en.txt", src)
+        wf = (ROOT / ".github/workflows/main-en.yml").read_text(encoding="utf-8")
+        self.assertIn("welcome:", wf)
+        self.assertIn("WELCOME_MODE", wf)
+
+
 class PipelineTests(unittest.TestCase):
     """run_pipeline.py وملفات الأوامر الـ20."""
 
