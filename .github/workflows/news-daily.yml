@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '0 15 * * *'    # ≈17:00-17:30 UTC → نافذة أوروبا/أمريكا (مع تأخير GitHub)
+    - cron: '0 13 * * *'    # ≈14:00-16:00 UTC → الظهيرة أوروبا/الصباح أمريكي (مع تأخير GitHub)
 
 permissions:
   contents: read
