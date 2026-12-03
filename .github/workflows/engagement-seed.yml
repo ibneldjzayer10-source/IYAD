@@ -45,8 +45,8 @@ jobs:
                  "The M1 Procar grid was pure F1 chaos 🏎️ "
                  "Tell us: M1 or Countach? 👇")
           ccode, cbody = call("POST",
-                              f"https://zernio.com/api/v1/posts/{os.environ['POST_ID']}/comments",
-                              {"message": msg})
+                              f"https://zernio.com/api/v1/inbox/comments/{os.environ['POST_ID']}",
+                              {"accountId": "6b002c0ff210ad9fac0f5a4e", "message": msg})
           print(f"comment: {ccode} {str(cbody)[:250]}")
 
           # 2) ستوري من حساب العربي بالحلقة
@@ -60,7 +60,9 @@ jobs:
           }
           scode, sbody = call("POST", "https://zernio.com/api/v1/posts", spayload)
           print(f"story: {scode}")
-          if scode >= 300:
+          if scode == 409:
+            print("story: already exists (409) — OK")
+          elif scode >= 300:
             print("STORY_ERR:", str(sbody)[:400])
           else:
             post = sbody.get("post", sbody)
