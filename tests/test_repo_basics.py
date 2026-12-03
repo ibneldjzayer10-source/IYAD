@@ -131,6 +131,16 @@ class WelcomeVideoTests(unittest.TestCase):
         self.assertIn("WELCOME_MODE", wf)
 
 
+class TopicOverrideTests(unittest.TestCase):
+    """TOPIC_IDX: يسمح باختيار موضوع يدوياً للحلقات الحاسمة."""
+
+    def test_topic_idx_wired(self):
+        src = (ROOT / "scripts/publish_reel.py").read_text(encoding="utf-8")
+        self.assertIn("TOPIC_IDX", src)
+        wf = (ROOT / ".github/workflows/main-en.yml").read_text(encoding="utf-8")
+        self.assertIn("topic_idx", wf)
+
+
 class PipelineTests(unittest.TestCase):
     """run_pipeline.py وملفات الأوامر الـ20."""
 
