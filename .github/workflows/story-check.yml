@@ -36,4 +36,13 @@ jobs:
               print("  platform:", pl.get("platform"), "| pstatus:", pl.get("status"),
                     "| url:", pl.get("platformPostUrl"), "| err:", pl.get("error"))
           print("TOTAL:", body.get("pagination", {}).get("total"))
+          # تفاصيل المنشور المعلّق
+          req2 = urllib.request.Request("https://zernio.com/api/v1/posts/6b1185ba1444b060d225e284",
+                                        headers={"Authorization": f"Bearer {key}"})
+          try:
+            with urllib.request.urlopen(req2, timeout=60) as r:
+              detail = json.loads(r.read().decode())
+            print("DETAIL:", json.dumps(detail, ensure_ascii=False)[:2000])
+          except urllib.error.HTTPError as e:
+            print(f"DETAIL HTTP {e.code}: {e.read().decode()[:500]}")
           PY
