@@ -1,0 +1,51 @@
+name: BMW Auto EN
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Test: build the video without publishing to Instagram"
+        type: boolean
+        default: false
+  schedule:
+    # نوافذ الجمهور الأمريكي/الأوروبي/البرازيلي (مع تعويض تأخير GitHub المتغيّر)
+    - cron: '0 15 * * *'    # ≈17:00-17:30 UTC → 12-12:30 ET · 18-18:30 CET · 14:00 BRT
+    - cron: '0 21 * * *'    # ≈23:00-23:30 UTC → 18-18:30 ET (ذروة المساء) · 00 CET · 19:30 BRT
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: bmw-auto-en-post
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: BMW Legends EN reels (2/day)
+        env:
+          ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
+          RIGHTS_ENFORCE: ${{ vars.RIGHTS_ENFORCE || '0' }}
+          LANG_MODE: en
+          TARGET_IG_USER: bmw.legends10
+        run: |
+          pip install -q edge-tts==7.3.1 requests==2.34.2 imageio-ffmpeg==0.8.1 Pillow==13.0.0 gdown==6.5.2
+          python3 -u scripts/publish_reel.py
+      - name: Failure alert (issue)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="[BMW Auto EN] فشل تشغيل النشر الإنجليزي"
+          EXIST=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "BMW Auto in:title" --json number --jq '.[0].number // empty')
+          BODY="فشل تشغيل EN ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (run #${GITHUB_RUN_NUMBER}) — راجع السجلات، ويمكنك التشخيص بتشغيل dry_run."
+          if [ -n "$EXIST" ]; then
+            gh issue comment "$EXIST" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi
