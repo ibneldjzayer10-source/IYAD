@@ -1,0 +1,28 @@
+name: Zernio Probe
+on:
+  workflow_dispatch:
+    inputs:
+      profile_id:
+        description: "profileId اختياري لفحص حساباته"
+        required: false
+        default: ""
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: افحص Zernio (profiles + accounts)
+        env:
+          ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+          PID: ${{ inputs.profile_id }}
+        run: |
+          set -uo pipefail
+          H="Authorization: Bearer $ZERNIO_KEY"
+          echo "=== PROFILES ==="
+          curl -sS -H "$H" https://zernio.com/api/v1/profiles | python3 -m json.tool 2>/dev/null || echo "profiles_fetch_failed"
+          echo "=== ALL ACCOUNTS ==="
+          curl -sS -H "$H" "https://zernio.com/api/v1/accounts" | python3 -m json.tool 2>/dev/null || echo "accounts_fetch_failed"
+          if [ -n "$PID" ]; then
+            echo "=== ACCOUNTS OF PROFILE $PID ==="
+            curl -sS -H "$H" "https://zernio.com/api/v1/accounts?profileId=$PID" | python3 -m json.tool 2>/dev/null || echo "profile_accounts_fetch_failed"
+          fi
