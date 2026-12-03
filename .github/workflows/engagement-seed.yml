@@ -1,0 +1,74 @@
+name: Engagement Seed
+
+on:
+  workflow_dispatch:
+    inputs:
+      zernio_post_id:
+        description: "Zernio post id (for the seed comment)"
+        required: true
+        type: string
+      video_url:
+        description: "Episode video URL (for the AR story)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Seed comment + AR story
+        env:
+          ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+          POST_ID: ${{ inputs.zernio_post_id }}
+          VIDEO_URL: ${{ inputs.video_url }}
+        run: |
+          python3 - << 'PY'
+          import json, os, sys, urllib.request, urllib.error
+          key = os.environ["ZERNIO_KEY"]
+          H = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+          def call(method, url, payload=None):
+            data = json.dumps(payload).encode() if payload is not None else None
+            req = urllib.request.Request(url, data=data, headers=H, method=method)
+            try:
+              with urllib.request.urlopen(req, timeout=60) as r:
+                return r.status, json.loads(r.read().decode() or "{}")
+            except urllib.error.HTTPError as e:
+              return e.code, e.read().decode()[:400]
+
+          # 1) بذرة تعليق سؤالي على الحلقة
+          msg = ("BMW × Lamborghini is the craziest duo nobody talks about 😮 "
+                 "The M1 Procar grid was pure F1 chaos 🏎️ "
+                 "Tell us: M1 or Countach? 👇")
+          ccode, cbody = call("POST",
+                              f"https://zernio.com/api/v1/posts/{os.environ['POST_ID']}/comments",
+                              {"message": msg})
+          print(f"comment: {ccode} {str(cbody)[:250]}")
+
+          # 2) ستوري من حساب العربي بالحلقة
+          spayload = {
+            "content": "حلقة جديدة من BMW Legends 🏁 — سرّ لامبورغيني وBMW! شاهدوا وشاركوا 👇",
+            "mediaItems": [{"type": "video", "url": os.environ["VIDEO_URL"]}],
+            "platforms": [{"platform": "instagram",
+                           "accountId": "6b002c0ff210ad9fac0f5a4e",
+                           "platformSpecificData": {"contentType": "story"}}],
+            "publishNow": True
+          }
+          scode, sbody = call("POST", "https://zernio.com/api/v1/posts", spayload)
+          print(f"story: {scode}")
+          if scode >= 300:
+            print("STORY_ERR:", str(sbody)[:400])
+          else:
+            post = sbody.get("post", sbody)
+            print("story id:", post.get("_id"), "| status:", post.get("status"))
+            for p in post.get("platforms", []):
+              print("  platform:", p.get("platform"), "| status:", p.get("status"),
+                    "| err:", p.get("error"))
+          if ccode >= 300 and scode >= 300:
+            sys.exit(1)
+          print("SEED_DONE")
+          PY
