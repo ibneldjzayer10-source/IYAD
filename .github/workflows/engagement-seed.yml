@@ -46,7 +46,7 @@ jobs:
                  "Tell us: M1 or Countach? 👇")
           ccode, cbody = call("POST",
                               f"https://zernio.com/api/v1/inbox/comments/{os.environ['POST_ID']}",
-                              {"accountId": "6b002c0ff210ad9fac0f5a4e", "message": msg})
+                              {"accountId": "6b11745b87bfbc9f800c8eb6", "message": msg})
           print(f"comment: {ccode} {str(cbody)[:250]}")
 
           # 2) ستوري من حساب العربي بالحلقة
@@ -70,7 +70,7 @@ jobs:
             for p in post.get("platforms", []):
               print("  platform:", p.get("platform"), "| status:", p.get("status"),
                     "| err:", p.get("error"))
-          if ccode >= 300 and scode >= 300:
+          if ccode >= 300 and not (scode < 300 or scode == 409):
             sys.exit(1)
           print("SEED_DONE")
           PY
