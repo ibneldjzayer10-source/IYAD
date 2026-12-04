@@ -142,6 +142,17 @@ class TopicOverrideTests(unittest.TestCase):
         self.assertIn("topic_idx", wf)
 
 
+    def test_m5_lineage_script_and_workflow(self):
+        """بوستر أجيال M5: سكربت موجود + وركفلو يدوي فقط +7 أجيال بقوة تصاعدية."""
+        self.assertTrue((ROOT / "scripts" / "m5_lineage.py").exists())
+        wf = (ROOT / ".github" / "workflows" / "lineage-post.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch", wf)
+        self.assertNotIn("cron:", wf)
+        src = (ROOT / "scripts" / "m5_lineage.py").read_text(encoding="utf-8")
+        for code in ("E28", "E34", "E39", "E60", "F10", "F90", "G90"):
+            self.assertIn(f'"{code}"', src)
+        self.assertIn("727 hp", src)   # G90 — القوة القصوى
+
 class DailyMixTests(unittest.TestCase):
     """المزيج اليومي للحساب EN: أخبار15 + كاروسيل18 + موضوع21 + محتوى متجدد."""
 
