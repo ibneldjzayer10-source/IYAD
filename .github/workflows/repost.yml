@@ -1,0 +1,18 @@
+name: "Repost BMW M350"
+on:
+  workflow_dispatch: {}          # يدوي — نقل منشور @bmw (M350 xDrive)
+
+jobs:
+  repost:
+    name: Repost official BMW M350 carousel
+    runs-on: ubuntu-latest
+    env: {ZERNIO_KEY: "${{ secrets.ZERNIO_KEY }}"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: python -m pip install --quiet pillow requests
+      - name: Render + publish (4 slides)
+        run: python scripts/repost_m350.py
+        env:
+          TARGET_IG_USER: bmw.legends10
