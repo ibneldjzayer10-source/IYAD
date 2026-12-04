@@ -1,6 +1,6 @@
 name: "Repost Media (video/images)"
 on:
-  workflow_dispatch: {}          # يدوي — نقل وسائط بروابط مباشرة
+  workflow_dispatch: {}          # يدوي — نقل وسائط (محلي أو روابط)
 
 jobs:
   repost:
@@ -9,8 +9,8 @@ jobs:
     env:
       ZERNIO_KEY: "${{ secrets.ZERNIO_KEY }}"
       TARGET_IG_USER: bmw.legends10
-      POST_AS: reels
-      MEDIA_URLS: "https://scontent-phl2-1.cdninstagram.com/o1/v/t16/f2/m84/AQNqo3FAC-UA4ZBN3V9ZeEhUc_D-kTbRkUjeupLzpdJXVTw8jjrhvBSKvN01QnnNF_xv4VZJttjoUUghcxZB_44bt-Wwr5JyAH7er-s.mp4?_nc_cat=106&_nc_sid=5e9851&_nc_ht=scontent-phl2-1.cdninstagram.com&_nc_ohc=uiKyXxESZmoQ7kNvwH9NAGs&ccb=17-1&vs=aa008ee5e4621b76&_nc_gid=EU9gEIhWkIqJdhypilrNNQ&oe=6B150002&dl=1"
+      POST_AS: carousel
+      MEDIA_URLS: "assets/repost2/m4_1.jpg,assets/repost2/m4_2.jpg,assets/repost2/m4_3.jpg,assets/repost2/m4_4.jpg"
       CAPTION: |
         Postcards from somewhere in Europe.
 
@@ -31,5 +31,5 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: python -m pip install --quiet requests
-      - name: Download video + publish reel
+      - name: Publish repost carousel
         run: python scripts/repost_media.py
