@@ -7,6 +7,7 @@
 - يكتب news_today.txt (سطر واحد: script|caption|tags) + news_sources.json
 - الخروج: 0 = جاهز · 2 = لا خبر متحقق اليوم (تخطٍّ أخضر) · 1 = خطأ
 """
+import html
 import json
 import re
 import sys
@@ -38,6 +39,54 @@ STOP = set("""a an the and or of to in on for with at by from as is are was were
 that this these those it its his her their our your not no but if then than what which who whom
 when where why how can could would should will shall may might must have has had do does did
 about into over under after before more most new just more you we they he she i""".split())
+
+
+IG_SOURCES = {"BMW": "https://www.instagram.com/bmw/"}
+IG_UA = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                        "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"),
+         "Accept-Language": "en-US,en;q=0.9"}
+
+
+def fetch_instagram():
+    """حسابات إنستغرام كمصدر أخبار — أفضلية: إن حجب (429) يتخطّى بلا كسر."""
+    items = []
+    now = datetime.now(timezone.utc)
+    for name, url in IG_SOURCES.items():
+        n = 0
+        try:
+            req = urllib.request.Request(url, headers=IG_UA)
+            with urllib.request.urlopen(req, timeout=15) as r:
+                raw = r.read()
+        except Exception as e:
+            print(f"[ig] {name} محجوب/فشل ({e}) — تخطي المصدر الأفضلية", flush=True)
+            continue
+        ids, seen = [], set()
+        for m in re.finditer(rb"/p/([A-Za-z0-9_-]{8,})", raw):
+            pid = m.group(1).decode()
+            if pid not in seen:
+                seen.add(pid)
+                ids.append(pid)
+        for pid in ids[:3]:
+            plink = f"https://www.instagram.com/p/{pid}/"
+            try:
+                req = urllib.request.Request(plink, headers=IG_UA)
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    praw = r.read()
+            except Exception:
+                continue
+            tm = (re.search(rb'property="og:title" content="([^"]+)"', praw) or
+                  re.search(rb'content="([^"]+)" property="og:title"', praw))
+            if not tm:
+                continue
+            title = html.unescape(tm.group(1).decode("utf-8", "ignore"))
+            dm = (re.search(rb'property="og:description" content="([^"]*)"', praw) or
+                  re.search(rb'content="([^"]*)" property="og:description"', praw))
+            desc = html.unescape(dm.group(1).decode("utf-8", "ignore")) if dm else ""
+            items.append({"source": f"{name} IG", "title": title, "link": plink,
+                          "desc": desc, "date": now})
+            n += 1
+        print(f"[ig] {name}: {n} منشور", flush=True)
+    return items
 
 
 def _get(url, timeout=15):
@@ -301,6 +350,8 @@ def main():
     gn_items = [i for i in fetch_google_news()
                 if (not i["date"] or i["date"] >= cutoff)]
     all_items.extend(gn_items)
+    ig_items = [i for i in fetch_instagram() if relevant(i)]
+    all_items.extend(ig_items)
     print(f"[news] {len(all_items)} عنصر متعلق بـBMW خلال {WINDOW_H}س "
           f"(بما فيها GN: {len(gn_items)})", flush=True)
     if len(all_items) < 4:
