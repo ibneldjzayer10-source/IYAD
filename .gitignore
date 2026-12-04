@@ -33,3 +33,5 @@ venv/
 # ===== نظام =====
 .DS_Store
 Thumbs.db
+
+/lineage_img/
