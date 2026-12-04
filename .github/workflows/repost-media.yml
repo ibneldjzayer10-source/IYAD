@@ -1,0 +1,35 @@
+name: "Repost Media (video/images)"
+on:
+  workflow_dispatch: {}          # يدوي — نقل وسائط بروابط مباشرة
+
+jobs:
+  repost:
+    name: Download + publish repost
+    runs-on: ubuntu-latest
+    env:
+      ZERNIO_KEY: "${{ secrets.ZERNIO_KEY }}"
+      TARGET_IG_USER: bmw.legends10
+      POST_AS: reels
+      MEDIA_URLS: "https://scontent-phl2-1.cdninstagram.com/o1/v/t16/f2/m84/AQNqo3FAC-UA4ZBN3V9ZeEhUc_D-kTbRkUjeupLzpdJXVTw8jjrhvBSKvN01QnnNF_xv4VZJttjoUUghcxZB_44bt-Wwr5JyAH7er-s.mp4?_nc_cat=106&_nc_sid=5e9851&_nc_ht=scontent-phl2-1.cdninstagram.com&_nc_ohc=uiKyXxESZmoQ7kNvwH9NAGs&ccb=17-1&vs=aa008ee5e4621b76&_nc_gid=EU9gEIhWkIqJdhypilrNNQ&oe=6B150002&dl=1"
+      CAPTION: |
+        Postcards from somewhere in Europe.
+
+        #BMW #BMWM
+
+        Paint finishes shown: BMW Individual special paint Desert Sand and M Sao Paulo Yellow. Check the link in bio for the BMW Individual Visualizer to see more BMW Individual colour options.
+
+        BMW M4 Competition Coupé with M xDrive. Mandatory information according to German law 'Pkw-EnVKV' based on WLTP: energy consumption combined: 10.3-10.2 l/100 km; CO₂ emissions combined: 233-231 g/km; CO₂ class(es): G.
+
+        BMW M5 Sedan. Mandatory information according to German law 'Pkw-EnVKV' based on WLTP: energy consumption weighted combined: 17.7-17.3 kWh/100 km and 5.2-4.9 l/100 km; CO₂ emissions weighted combined: 118-113 g/km; CO₂ classes: with discharged battery G; weighted combined C-D; Fuel consumption with depleted battery combined: 10.7-10.5 l/100km; electric range: 62-65 km.
+
+        —
+        📷 Repost from the official @bmwm account — all credit to BMW M.
+        Original: https://www.instagram.com/p/DgJ8bVJClHI/
+        #BMWLegends
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: python -m pip install --quiet requests
+      - name: Download video + publish reel
+        run: python scripts/repost_media.py
