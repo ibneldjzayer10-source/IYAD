@@ -84,7 +84,7 @@ class EnglishModeTests(unittest.TestCase):
     def test_topics_en_parity(self):
         ar = [ln for ln in (ROOT / "topics.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
         en = [ln for ln in (ROOT / "topics.en.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
-        self.assertEqual(len(ar), len(en), "عدد المواضيع يجب أن يتطابق بين ar وen")
+        self.assertGreaterEqual(len(en), len(ar), "EN يحوي الترجمة + أصول إضافية")
         caps = []
         for i, (a, e) in enumerate(zip(ar, en), 1):
             pa, pe = [x.strip() for x in a.split("|")], [x.strip() for x in e.split("|")]
