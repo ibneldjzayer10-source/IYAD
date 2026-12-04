@@ -53,6 +53,18 @@ def fail(msg):
 
 def download(url, idx):
     OUT.mkdir(exist_ok=True)
+    if not url.startswith("http"):          # ملف محلي من المستودع
+        src = Path(url)
+        if not src.exists():
+            fail(f"ملف مفقود: {src}")
+        ext = src.suffix.lower() or ".jpg"
+        path = OUT / f"media_{idx:02d}{ext}"
+        raw = src.read_bytes()
+        if len(raw) < 10000:
+            fail(f"ملف صغير: {src}")
+        path.write_bytes(raw)
+        print(f"[dl] {path.name} (محلي) {len(raw)//1024}KB", flush=True)
+        return path
     ext = ".mp4" if ".mp4" in url.split("?")[0].lower() else ".jpg"
     path = OUT / f"media_{idx:02d}{ext}"
     req = urllib.request.Request(url, headers=UA)
