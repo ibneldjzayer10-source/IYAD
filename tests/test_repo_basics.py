@@ -85,12 +85,16 @@ class EnglishModeTests(unittest.TestCase):
         ar = [ln for ln in (ROOT / "topics.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
         en = [ln for ln in (ROOT / "topics.en.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
         self.assertGreaterEqual(len(en), len(ar), "EN يحوي الترجمة + أصول إضافية")
-        caps = []
-        for i, (a, e) in enumerate(zip(ar, en), 1):
-            pa, pe = [x.strip() for x in a.split("|")], [x.strip() for x in e.split("|")]
+        en_tags, caps = set(), []
+        for i, e in enumerate(en, 1):
+            pe = [x.strip() for x in e.split("|")]
             self.assertEqual(3, len(pe), f"en سطر {i}: {len(pe)} أقسام")
-            self.assertEqual(pa[2], pe[2], f"en سطر {i}: الوسوم (للمطابقة مع اللقطات) يجب أن تتطابق")
+            en_tags.add(pe[2])
             caps.append(pe[1])
+        for i, a in enumerate(ar, 1):
+            pa = [x.strip() for x in a.split("|")]
+            self.assertEqual(3, len(pa), f"ar سطر {i}: {len(pa)} أقسام")
+            self.assertIn(pa[2], en_tags, f"ar سطر {i}: وسوم AR غير موجودة في EN (للمطابقة مع اللقطات)")
         self.assertEqual(len(caps), len(set(caps)), "عناوين مكررة في topics.en.txt")
 
     def test_en_workflow(self):

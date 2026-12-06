@@ -1,0 +1,39 @@
+name: "Daily Story Notify"
+on:
+  schedule:
+    - cron: '0 18 * * *'    # AR بعد ريل المساء (19:00 UTC → 20:00 DZ)
+    - cron: '30 23 * * *'   # EN بعد ريل الليل (00:30 DZ)
+  workflow_dispatch: {}
+
+jobs:
+  story-ar:
+    name: AR story (after evening reel)
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * *'
+    runs-on: ubuntu-latest
+    env:
+      ZERNIO_KEY: "${{ secrets.ZERNIO_KEY }}"
+      ZERNIO_ACCOUNT_ID: 6b002c0ff210ad9fac0f5a4e
+      HANDLE: "@giab.absence"
+      LANG: ar
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: python -m pip install --quiet requests pillow
+      - run: python scripts/story_notify.py
+
+  story-en:
+    name: EN story (after night reel)
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 23 * * *'
+    runs-on: ubuntu-latest
+    env:
+      ZERNIO_KEY: "${{ secrets.ZERNIO_KEY }}"
+      ZERNIO_ACCOUNT_ID: 6b11745b87bfbc9f800c8eb6
+      HANDLE: "@bmw.legends10"
+      LANG: en
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: python -m pip install --quiet requests pillow
+      - run: python scripts/story_notify.py
