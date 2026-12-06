@@ -44,10 +44,18 @@ def fail(msg):
 
 
 def api_call(fn, what):
-    try:
-        r = fn()
-    except requests.RequestException as e:
-        fail(f"{what}: خطأ اتصال — {e}")
+    r, last = None, None
+    for attempt in range(3):
+        try:
+            r = fn()
+            if r.status_code < 500:
+                break
+            last = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            last = str(e)
+        time.sleep(3 * (attempt + 1))
+    if r is None or r.status_code >= 500:
+        fail(f"{what}: خطأ اتصال بعد3 محاولات — {last}")
     if r.status_code >= 300:
         fail(f"{what}: HTTP {r.status_code} — {r.text[:300]}")
     try:

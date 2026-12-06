@@ -399,14 +399,20 @@ def render():
 
 
 def api_call(fn, what):
-    try:
-        r = fn()
-    except requests.RequestException as e:
-        print(f"❌ {what}: {e}", flush=True)
-        sys.exit(1)
+    r, last = None, None
+    for attempt in range(3):
+        try:
+            r = fn()
+            if r.status_code < 500:
+                break
+            last = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            last = str(e)
+        time.sleep(3 * (attempt + 1))
+    if r is None or r.status_code >= 500:
+        print(f"❌ {what}: خطأ اتصال بعد3 محاولات — {last}", flush=True); sys.exit(1)
     if r.status_code >= 300:
-        print(f"❌ {what}: HTTP {r.status_code} — {r.text[:300]}", flush=True)
-        sys.exit(1)
+        print(f"❌ {what}: HTTP {r.status_code} — {r.text[:300]}", flush=True); sys.exit(1)
     return r.json()
 
 

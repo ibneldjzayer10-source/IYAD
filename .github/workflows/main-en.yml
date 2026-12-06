@@ -52,7 +52,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TITLE="[BMW Auto EN] فشل تشغيل النشر الإنجليزي"
-          EXIST=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "BMW Auto in:title" --json number --jq '.[0].number // empty')
+          EXIST=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '"[BMW Auto EN] فشل تشغيل النشر" in:title' --json number --jq '.[0].number // empty')
           BODY="فشل تشغيل EN ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (run #${GITHUB_RUN_NUMBER}) — راجع السجلات، ويمكنك التشخيص بتشغيل dry_run."
           if [ -n "$EXIST" ]; then
             gh issue comment "$EXIST" --repo "$GITHUB_REPOSITORY" --body "$BODY"
