@@ -1,14 +1,14 @@
 name: "Daily Story Notify"
 on:
   schedule:
-    - cron: '0 18 * * *'    # AR بعد ريل المساء (19:00 UTC → 20:00 DZ)
+    - cron: '30 18 * * *'    # AR بعد ريل المساء (18:30 UTC)
     - cron: '30 23 * * *'   # EN بعد ريل الليل (00:30 DZ)
   workflow_dispatch: {}
 
 jobs:
   story-ar:
     name: AR story (after evening reel)
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 18 * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 18 * * *'
     runs-on: ubuntu-latest
     env:
       ZERNIO_KEY: "${{ secrets.ZERNIO_KEY }}"
