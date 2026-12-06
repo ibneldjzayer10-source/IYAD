@@ -82,7 +82,8 @@ caption_text = f"{_series_line}\n\n{caption_text}\n\n{CTA_TEXT}"
 # هاشتاغات: بحد إنستغرام 2026 = 5 تُحتسب فقط — السلسلة + وسوم الموضوع، دون تكرار ما في النص
 _n0 = caption_text.count("#")
 _add = []
-for _h in [SERIES_TAG] + ["#" + _t for _t in tags]:
+# هاشتاجات انتشار: العلامة +3 عملاقة عالمية + أول وسم موضوع (بحد5)
+for _h in [SERIES_TAG, "#bmw", "#bimmer", "#cars"] + ["#" + _t for _t in tags]:
     if _n0 + len(_add) >= 5 or _h.lower() in caption_text.lower():
         continue
     _add.append(_h)
