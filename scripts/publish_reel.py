@@ -73,35 +73,12 @@ now = datetime.datetime.now(datetime.timezone.utc)
 slot = (0 if now.hour < 18 else 1) if IS_EN else (0 if now.hour < 14 else (1 if now.hour < 18 else 2))
 _ov = os.environ.get("TOPIC_IDX", "").strip()
 if _ov:
-    idx = int(_ov) % len(lines)
+    _base = int(_ov) % len(lines)
 else:
-    idx = 0 if WELCOME else (now.timetuple().tm_yday * 3 + slot) % len(lines)
-parts = [x.strip() for x in lines[idx].split("|")]
-if len(parts) != 3:
-    fail(f"سطر topics.txt رقم {idx + 1} يجب أن يحوي 3 أقسام (نص | وصف | وسوم) — وُجد {len(parts)}")
-script_text, caption_text, tag_str = parts
-caption_base = caption_text  # النص الأصلي للمقارنة (قبل السلسلة/CTA) حتى لا ينكسر منع التكرار
-tags = [t.strip().lower() for t in tag_str.split(",") if t.strip()]
-# سلسلة ثابتة + دعوة حفظ/مشاركة (إشارات توزيع غير مرئية)
-_EP0 = datetime.date(2026, 11, 20)
-_ep = (now.date() - _EP0).days * 3 + slot + 1
-_series_line = "Welcome to BMW Legends 🏁" if WELCOME else f"{SERIES_PREFIX} {_ep}"
-caption_text = f"{_series_line}\n\n{caption_text}\n\n{CTA_TEXT}"
-# هاشتاغات: بحد إنستغرام 2026 = 5 تُحتسب فقط — السلسلة + وسوم الموضوع، دون تكرار ما في النص
-_n0 = caption_text.count("#")
-_add = []
-# هاشتاجات انتشار: العلامة +3 عملاقة عالمية + أول وسم موضوع (بحد5)
-for _h in [SERIES_TAG, "#bmw", "#bimmer", "#cars"] + ["#" + _t for _t in tags]:
-    if _n0 + len(_add) >= 5 or _h.lower() in caption_text.lower():
-        continue
-    _add.append(_h)
-if _add:
-    caption_text += "\n\n" + " ".join(_add)
-print(f"[topic] slot={slot} idx={idx} tags={tags}", flush=True)
-print(f"[caption] {caption_text}", flush=True)
+    _base = 0 if WELCOME else (now.timetuple().tm_yday * 3 + slot) % len(lines)
 
-# ---------- منع التكرار (أفضل جهد — يتخطى بصمت إن لم يتوفر Endpoint) ----------
-def already_published():
+
+def already_published(base):
     try:
         r = requests.get(API + "/posts", headers=H, params={"limit": 50}, timeout=30)
     except requests.RequestException as e:
@@ -118,17 +95,43 @@ def already_published():
     posts = d.get("posts", d) if isinstance(d, dict) else d
     if not isinstance(posts, list):
         return False
-    base = caption_base.strip()
-    return any(base and base in str(p.get("content") or p.get("caption") or "")
+    b = base.strip()
+    return any(b and b in str(p.get("content") or p.get("caption") or "")
                for p in posts if isinstance(p, dict))
 
 
-if KEY and already_published():
-    if DRY:
-        print("[DRY] تنبيه: يوجد منشور بنفس الوصف مسبقاً", flush=True)
-    else:
-        print("[skip] نفس الوصف منشور مسبقاً — تخطّي هذا التشغيل", flush=True)
-        sys.exit(0)
+idx = _base
+for _attempt in range(6):
+    parts = [x.strip() for x in lines[idx].split("|")]
+    if len(parts) != 3:
+        fail(f"سطر topics.txt رقم {idx + 1} يجب أن يحوي 3 أقسام (نص | وصف | وسوم) — وُجد {len(parts)}")
+    script_text, caption_text, tag_str = parts
+    caption_base = caption_text
+    tags = [t.strip().lower() for t in tag_str.split(",") if t.strip()]
+    _EP0 = datetime.date(2026, 11, 20)
+    _ep = (now.date() - _EP0).days * 3 + slot + 1
+    _series_line = "Welcome to BMW Legends 🏁" if WELCOME else f"{SERIES_PREFIX} {_ep}"
+    caption_text = f"{_series_line}\n\n{caption_text}\n\n{CTA_TEXT}"
+    _n0 = caption_text.count("#")
+    _add = []
+    for _h in [SERIES_TAG, "#bmw", "#bimmer", "#cars"] + ["#" + _t for _t in tags]:
+        if _n0 + len(_add) >= 5 or _h.lower() in caption_text.lower():
+            continue
+        _add.append(_h)
+    if _add:
+        caption_text += "\n\n" + " ".join(_add)
+    print(f"[topic] slot={slot} idx={idx} tags={tags} attempt={_attempt + 1}", flush=True)
+    print(f"[caption] {caption_text}", flush=True)
+    if not KEY or DRY or not already_published(caption_base):
+        break
+    print(f"[skip] idx={idx} منشور مسبقاً — أنتقل للموضوع التالي", flush=True)
+    idx = (idx + 1) % len(lines)
+else:
+    print("[skip]6 محاولات متتالية لمواضيع منشورة — إنهاء التشغيل", flush=True)
+    sys.exit(0)
+
+if KEY and DRY and already_published(caption_base):
+    print("[DRY] تنبيه: يوجد منشور بنفس الوصف مسبقاً", flush=True)
 
 # ---------- بناء الفيديو ----------
 os.makedirs("gdrive_vids", exist_ok=True)
