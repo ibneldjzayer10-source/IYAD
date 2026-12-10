@@ -114,7 +114,9 @@ for _attempt in range(6):
     caption_text = f"{_series_line}\n\n{caption_text}\n\n{CTA_TEXT}"
     _n0 = caption_text.count("#")
     _add = []
-    for _h in [SERIES_TAG, "#bmw", "#bimmer", "#cars"] + ["#" + _t for _t in tags]:
+    # EN: بلا هاشتاجات عامة (أول موت في تاريخ EN جاء بعد إضافتها — إرجاع الوسوم الموضوعية)
+    _mega = [] if IS_EN else ["#bmw", "#bimmer", "#cars"]
+    for _h in [SERIES_TAG] + _mega + ["#" + _t for _t in tags]:
         if _n0 + len(_add) >= 5 or _h.lower() in caption_text.lower():
             continue
         _add.append(_h)

@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 SOURCES = {
-    "BMW Blog": "https://www.bmwblog.com/feed/",
+    "BMW Blog": "https://feeds.feedburner.com/Bmwblog",
     "Carscoops": "https://www.carscoops.com/feed/",
     "CarBuzz": "https://carbuzz.com/feed",
     "BimmerLife": "https://www.bimmerlife.com/feed/",
@@ -27,7 +27,7 @@ SOURCES = {
     "Motorious": "https://www.motorious.com/feed/",
     "ZeroTo60": "https://www.zeroto60times.com/feed/",
     "The Drive": "https://www.thedrive.com/rss/",
-    "WardsAuto": "https://www.wardsauto.com/rss",
+    "Motor1": "https://www.motor1.com/rss/",
 }
 GN_URL = ("https://news.google.com/rss/search?q=BMW+when:2d"
           "&hl=en-US&gl=US&ceid=US:en")
