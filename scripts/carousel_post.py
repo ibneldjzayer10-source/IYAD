@@ -137,7 +137,7 @@ for c in candidates:
         continue
     c["path"] = str(dest)
     picked.append(c)
-if len(picked) < N_SLIDES:
+if len(picked) < min(8, N_SLIDES):
     fail(f"صور صالحة <{N_SLIDES} ({len(picked)})")
 print(f"[images] {len(picked)} صورة من الويب", flush=True)
 for c in picked[:4]:

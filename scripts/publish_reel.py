@@ -70,7 +70,7 @@ if not lines:
     fail("topics.txt فارغ أو لا يحتوي أسطراً تحتوي على |")
 
 now = datetime.datetime.now(datetime.timezone.utc)
-slot = (0 if now.hour < 18 else 1) if IS_EN else (0 if now.hour < 14 else (1 if now.hour < 18 else 2))
+slot = (0 if 14 <= now.hour < 20 else (1 if 20 <= now.hour < 23 else 2)) if IS_EN else (0 if now.hour < 14 else (1 if now.hour < 18 else 2))
 _ov = os.environ.get("TOPIC_IDX", "").strip()
 if _ov:
     _base = int(_ov) % len(lines)
