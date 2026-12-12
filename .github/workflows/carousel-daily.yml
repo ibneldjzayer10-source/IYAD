@@ -7,8 +7,8 @@ on:
         description: "Test: build slides without publishing"
         type: boolean
         default: false
-  schedule:
-    - cron: '0 18 * * *'    # ≈20:00-20:30 UTC → مساء أوروبا/ظهر أمريكا
+  # الخانة اليومية انتقلت إلى ريلز رابع في main-en (18:00) — الكاروسيل ≈7 مشاهدات/منشور مقابل ≈110 للريلز
+  # تقويم يومي معطّل مؤقتاً؛ أعد تفعيله يدوياً إذا أردت الكاروسيل ثانية
 
 permissions:
   contents: read

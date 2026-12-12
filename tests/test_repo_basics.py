@@ -196,13 +196,11 @@ class DailyMixTests(unittest.TestCase):
         self.assertIn("news_fetch.py", news)
         self.assertIn("news_reel.py", news)
         self.assertIn("TARGET_IG_USER: bmw.legends10", news)
-        self.assertIn("'0 18 * * *'", car)
-        self.assertIn("carousel_post.py", car)
-        self.assertIn("TARGET_IG_USER: bmw.legends10", car)
         self.assertIn("'0 21 * * *'", main_en)
         self.assertIn("'0 15 * * *'", main_en, "نافذة الموضوع الأصلية مُعادة")
-        # المزيج =3 ريلز (أخبار13 + موضوع15 + موضوع21) + كاروسيل18
-        self.assertEqual(3, main_en.count("cron:"))  #15+21+01:30 ذروة أمريكا
+        self.assertNotIn("schedule", car.replace("workflow_dispatch", ""), "الكاروسيل معطّل — خانته صارت ريلز")
+        # المزيج =4 ريلز EN (أخبار13 + موضوع15 + موضوع21 + رابع18) + كاروسيل معطّل
+        self.assertEqual(4, main_en.count("cron:"))  #15+21+01:30 ذروة أمريكا+18 رابع ريلز
 
     def test_fresh_visuals_only(self):
         news = (ROOT / "scripts/news_reel.py").read_text(encoding="utf-8")
