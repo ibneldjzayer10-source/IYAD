@@ -1,0 +1,13 @@
+name: "Insights Probe"
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/insights_probe.py
