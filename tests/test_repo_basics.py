@@ -202,7 +202,7 @@ class DailyMixTests(unittest.TestCase):
         self.assertIn("'0 21 * * *'", main_en)
         self.assertIn("'0 15 * * *'", main_en, "نافذة الموضوع الأصلية مُعادة")
         # المزيج =3 ريلز (أخبار13 + موضوع15 + موضوع21) + كاروسيل18
-        self.assertEqual(2, main_en.count("cron:"))
+        self.assertEqual(3, main_en.count("cron:"))  #15+21+01:30 ذروة أمريكا
 
     def test_fresh_visuals_only(self):
         news = (ROOT / "scripts/news_reel.py").read_text(encoding="utf-8")
