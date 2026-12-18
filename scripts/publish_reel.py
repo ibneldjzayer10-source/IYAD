@@ -441,3 +441,17 @@ body = {
 }
 post = api_call(lambda: requests.post(API + "/posts", headers=H, json=body, timeout=120), "نشر /posts")
 print("✅ تم النشر بنجاح، المعرف:", post.get("_id") or post.get("id") or post, flush=True)
+
+# بذرة تعليق عبورية تلقائية (الحساب الآخر يعلّق بسؤال) — أفضل جهد، لا تُفشل التشغيل أبداً
+try:
+    seed_id = post.get("_id") or post.get("id")
+    ACC_EN, ACC_AR = "6b11745b87bfbc9f800c8eb6", "6b002c0ff210ad9fac0f5a4e"
+    if seed_id and isinstance(seed_id, str) and len(seed_id) >= 15:
+        seed_msg = ("That ending 😮 — daily it or garage it? 👇" if IS_EN
+                    else "نهاية مجنونة 😮 — تنفّذها يومياً ولا تندم؟ 👇")
+        sr = requests.post(f"{API}/inbox/comments/{seed_id}", headers=H,
+                           json={"accountId": ACC_AR if IS_EN else ACC_EN,
+                                 "message": seed_msg}, timeout=60)
+        print(f"[seed] تعليق البذرة: HTTP {sr.status_code}", flush=True)
+except Exception as _e:
+    print(f"[seed] تخطي البذرة (لا يُفشل النشر): {_e}", flush=True)

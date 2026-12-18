@@ -71,6 +71,9 @@ class PublishScriptTests(unittest.TestCase):
         self.assertIn("timeout-minutes", wf)
         self.assertIn("concurrency", wf)
         self.assertIn("dry_run", wf)
+        src = (ROOT / "scripts" / "publish_reel.py").read_text(encoding="utf-8")
+        self.assertIn("inbox/comments", src, "بذرة التعليق التلقائية بعد النشر")
+        self.assertIn("'0 12 * * *'", wf, "ريل الظهيرة خارج وادي النوم (بيانات online-followers)")
         try:
             import yaml
         except ImportError:

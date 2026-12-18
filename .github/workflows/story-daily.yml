@@ -1,19 +1,21 @@
 name: "Daily Story Notify"
 on:
   schedule:
-    - cron: '30 18 * * *'    # AR بعد ريل المساء (18:30 UTC)
-    - cron: '30 23 * * *'   # EN بعد ريل الليل (00:30 DZ)
+    - cron: '30 11 * * *'    # AR بعد ريل الصباح — وقت نشاط المتابعين (40+ متصل)
+    - cron: '0 13 * * *'     # AR بعد ريل الظهيرة — نفس الذروة
+    - cron: '30 23 * * *'    # EN بعد ريل المساء الأمريكي (18:30 EST)
+    - cron: '45 2 * * *'     # EN بعد ريل الذروة الأمريكية (21:45 EST)
   workflow_dispatch: {}
 
 jobs:
   story-ar:
-    name: AR story (after evening reel)
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 18 * * *'
+    name: AR stories (after morning + noon reels)
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["30 11","0 13"]'), github.event.schedule)
     runs-on: ubuntu-latest
     env:
       ZERNIO_KEY: "${{ secrets.ZERNIO_KEY }}"
       ZERNIO_ACCOUNT_ID: 6b002c0ff210ad9fac0f5a4e
-      HANDLE: "@giab.absence"
+      HANDLE: "@bmw.legends"
       LANG: ar
     steps:
       - uses: actions/checkout@v5
@@ -23,8 +25,8 @@ jobs:
       - run: python scripts/story_notify.py
 
   story-en:
-    name: EN story (after night reel)
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 23 * * *'
+    name: EN stories (after US-peak + evening reels)
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["30 23","45 2"]'), github.event.schedule)
     runs-on: ubuntu-latest
     env:
       ZERNIO_KEY: "${{ secrets.ZERNIO_KEY }}"
