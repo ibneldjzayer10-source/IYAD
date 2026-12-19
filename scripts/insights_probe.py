@@ -31,8 +31,27 @@ for name, acc in ACCTS.items():
         ("account-insights", f"/analytics/instagram/account-insights", {"accountId": acc}),
         ("format-breakdown", "/analytics/format-breakdown", {"accountId": acc, "platform": "instagram"}),
         ("posting-frequency", "/analytics/posting-frequency", {"accountId": acc, "platform": "instagram"}),
-        ("trending-audio", f"/accounts/{acc}/instagram/audio", {"type": "trending", "limit": 8}),
+        ("trending-audio", f"/accounts/{acc}/instagram/audio", {"audioType": "music", "limit": 8}),
     ]:
         res = call(path, params)
         out = json.dumps(res, ensure_ascii=False)
         print(f"[{label}] {out[:1200]}", flush=True)
+
+    # آخر المنشورات: العنوان + وقت النشر + أي رابط/إحصاءات في الكائن
+    posts_res = call("/posts", {"accountId": acc, "limit": 6})
+    plist = posts_res.get("posts", posts_res) if isinstance(posts_res, dict) else posts_res
+    if isinstance(plist, list):
+        for p in plist:
+            if not isinstance(p, dict):
+                continue
+            content = str(p.get("content") or "").replace("\n", " | ")[:90]
+            print(f"[post] {p.get('createdAt')} st={p.get('status')} :: {content}", flush=True)
+        newest = next((p for p in plist if isinstance(p, dict)), None)
+        if newest:
+            keys = sorted(newest.keys())
+            print(f"[post-keys] {keys}", flush=True)
+            interesting = {k: newest.get(k) for k in keys
+                           if any(t in k.lower() for t in ("url", "link", "insight", "stat", "count", "id"))}
+            print(f"[post-meta] {json.dumps(interesting, ensure_ascii=False)[:900]}", flush=True)
+    else:
+        print(f"[recent-posts] {json.dumps(posts_res, ensure_ascii=False)[:400]}", flush=True)
