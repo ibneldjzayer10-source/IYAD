@@ -444,14 +444,22 @@ print("✅ تم النشر بنجاح، المعرف:", post.get("_id") or post.
 
 # بذرة تعليق عبورية تلقائية (الحساب الآخر يعلّق بسؤال) — أفضل جهد، لا تُفشل التشغيل أبداً
 try:
-    seed_id = post.get("_id") or post.get("id")
+    import time as _time
+    inner = post.get("post") if isinstance(post, dict) and isinstance(post.get("post"), dict) else post
+    seed_id = (inner or {}).get("_id") or (inner or {}).get("id")
     ACC_EN, ACC_AR = "6b11745b87bfbc9f800c8eb6", "6b002c0ff210ad9fac0f5a4e"
     if seed_id and isinstance(seed_id, str) and len(seed_id) >= 15:
         seed_msg = ("That ending 😮 — daily it or garage it? 👇" if IS_EN
                     else "نهاية مجنونة 😮 — تنفّذها يومياً ولا تندم؟ 👇")
-        sr = requests.post(f"{API}/inbox/comments/{seed_id}", headers=H,
-                           json={"accountId": ACC_AR if IS_EN else ACC_EN,
-                                 "message": seed_msg}, timeout=60)
-        print(f"[seed] تعليق البذرة: HTTP {sr.status_code}", flush=True)
+        for _attempt in range(2):
+            sr = requests.post(f"{API}/inbox/comments/{seed_id}", headers=H,
+                               json={"accountId": ACC_AR if IS_EN else ACC_EN,
+                                     "message": seed_msg}, timeout=60)
+            print(f"[seed] تعليق البذرة: HTTP {sr.status_code} {sr.text[:160]}", flush=True)
+            if sr.status_code < 300:
+                break
+            _time.sleep(10)
+    else:
+        print(f"[seed] لا معرّف صالح في رد النشر: {str(post)[:120]}", flush=True)
 except Exception as _e:
     print(f"[seed] تخطي البذرة (لا يُفشل النشر): {_e}", flush=True)
