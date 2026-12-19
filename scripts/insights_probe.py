@@ -46,6 +46,10 @@ for name, acc in ACCTS.items():
                 continue
             content = str(p.get("content") or "").replace("\n", " | ")[:90]
             print(f"[post] {p.get('createdAt')} st={p.get('status')} :: {content}", flush=True)
+            plats = p.get("platforms") or []
+            ptxt = json.dumps(plats, ensure_ascii=False)
+            if ptxt and ptxt != "[]":
+                print(f"[plats] {ptxt[:500]}", flush=True)
         newest = next((p for p in plist if isinstance(p, dict)), None)
         if newest:
             keys = sorted(newest.keys())
