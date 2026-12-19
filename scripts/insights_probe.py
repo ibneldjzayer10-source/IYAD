@@ -46,10 +46,12 @@ for name, acc in ACCTS.items():
                 continue
             content = str(p.get("content") or "").replace("\n", " | ")[:90]
             print(f"[post] {p.get('createdAt')} st={p.get('status')} :: {content}", flush=True)
-            plats = p.get("platforms") or []
-            ptxt = json.dumps(plats, ensure_ascii=False)
-            if ptxt and ptxt != "[]":
-                print(f"[plats] {ptxt[:500]}", flush=True)
+            for pl in (p.get("platforms") or []):
+                if not isinstance(pl, dict):
+                    continue
+                scalars = {k: v for k, v in pl.items()
+                           if k not in ("accountId", "_id") and not isinstance(v, (dict, list))}
+                print(f"[plat] keys={sorted(pl.keys())} scalars={json.dumps(scalars, ensure_ascii=False)[:350]}", flush=True)
         newest = next((p for p in plist if isinstance(p, dict)), None)
         if newest:
             keys = sorted(newest.keys())
