@@ -259,6 +259,10 @@ class GrowthEngineTests(unittest.TestCase):
         self.assertIn("imginn", src)
         self.assertIn("duckduckgo", src.lower())
         self.assertIn("Idempotency-Key", src)
+        self.assertIn("target_feed", src)
+        feed = json.loads((ROOT / "data" / "target_feed.json").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(feed["items"]), 8)
+        self.assertTrue(all(it.get("code") for it in feed["items"]))
 
     def test_growth_workflow(self):
         wf = (ROOT / ".github" / "workflows" / "growth-engage.yml").read_text(encoding="utf-8")

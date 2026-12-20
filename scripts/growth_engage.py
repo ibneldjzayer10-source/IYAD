@@ -174,13 +174,25 @@ def main():
     off = int(time.strftime("%d")) % len(TARGETS)
     order = TARGETS[off:] + TARGETS[:off]
     candidates = []
-    for t in order[:4]:
-        for code, alt in discover(t):
-            if code not in used:
-                candidates.append((code, alt, t))
-        time.sleep(6)
-        if len(candidates) >= 10:
-            break
+    #1) سجل الأهداف المحدَّث من المساعد (الأساسي — يمر من Cloudflare)
+    try:
+        with open("data/target_feed.json", encoding="utf-8") as f:
+            feed = json.load(f)
+        for it in feed.get("items", []):
+            if it.get("code") and it["code"] not in used:
+                candidates.append((it["code"], it.get("caption", ""), it.get("target", "feed")))
+        log(f"[feed] سجل الأهداف: {len(candidates)} مرشح (updated {feed.get('updated')})")
+    except Exception as e:
+        log(f"[feed] سجل الأهداف غير متوفر: {e}")
+    #2) اكتشاف مباشر (imginn/DDG) كإضافة إذا السجل ضئيل
+    if len(candidates) < 8:
+        for t in order[:4]:
+            for code, alt in discover(t):
+                if code not in used and all(code != c for c, _, _ in candidates):
+                    candidates.append((code, alt, t))
+            time.sleep(6)
+            if len(candidates) >= 10:
+                break
 
     if not candidates:
         log("[engine] لا مرشحين اليوم (اكتشاف محجوب؟) — تخطٍّ سليم")
