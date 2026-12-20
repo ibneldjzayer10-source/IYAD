@@ -248,3 +248,25 @@ class PipelineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class GrowthEngineTests(unittest.TestCase):
+    """محرك النمو: حصص محافظة + workflow موجود + مصادر اكتشاف بديلة."""
+
+    def test_growth_quotas_conservative(self):
+        src = (ROOT / "scripts" / "growth_engage.py").read_text(encoding="utf-8")
+        self.assertIn('"likes": 6', src)
+        self.assertIn('"comments": 3', src)
+        self.assertIn("imginn", src)
+        self.assertIn("duckduckgo", src.lower())
+        self.assertIn("Idempotency-Key", src)
+
+    def test_growth_workflow(self):
+        wf = (ROOT / ".github" / "workflows" / "growth-engage.yml").read_text(encoding="utf-8")
+        self.assertIn("growth_engage.py", wf)
+        self.assertIn("ZERNIO_KEY", wf)
+        self.assertIn("'0 16 * * *'", wf)
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("PyYAML غير مثبت")
+        yaml.safe_load(wf)

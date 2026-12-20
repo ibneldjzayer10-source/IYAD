@@ -1,0 +1,41 @@
+name: Growth Engage
+
+on:
+  schedule:
+    - cron: '0 16 * * *'    # 16:00 UTC =11:00 EST /17:00 CET — وقت نشاط الجمهور المستهدف
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Test: discover + plan without liking/commenting"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: growth-engage
+  cancel-in-progress: false
+
+jobs:
+  engage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Discover targets + like/comment (conservative quotas)
+        env:
+          ZERNIO_KEY: ${{ secrets.ZERNIO_KEY }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
+        run: python3 -u scripts/growth_engage.py
+      - name: Failure alert (issue)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="[Growth Engage] فشل محرك النمو"
+          EXIST=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '"[Growth Engage] فشل" in:title' --json number --jq '.[0].number // empty')
+          BODY="فشل محرك النمو ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ -n "$EXIST" ]; then gh issue comment "$EXIST" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"; fi
